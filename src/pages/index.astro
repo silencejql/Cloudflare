@@ -1,0 +1,43 @@
+---
+import { getCollection } from 'astro:content';
+import '../styles/blog.css';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+const recent = posts.slice(0, 10);
+const fmt = (d: Date) =>
+  new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' }).format(d);
+---
+
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>我的 Astro 博客</title>
+    <link rel="stylesheet" href="/blog.css" />
+  </head>
+  <body class="list-page">
+    <header class="site-header">
+      <nav><span>首页</span><span class="sep">/</span><a href="/posts/">文章</a></nav>
+    </header>
+    <main class="list-wrap">
+      <h1>欢迎来到我的博客</h1>
+      <p>这里共收录了 <strong>{posts.length}</strong> 篇文章，由 Astro + Cloudflare Pages 驱动。</p>
+      <p><a href="/posts/">查看全部文章 →</a></p>
+
+      <section class="year-group">
+        <h2>最近文章</h2>
+        <ul class="post-list">
+          {recent.map((post) => (
+            <li>
+              <a href={`/posts/${post.id}/`}>{post.data.title}</a>
+              <time datetime={post.data.date.toISOString().slice(0, 10)}>{fmt(post.data.date)}</time>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+    <footer class="site-footer">Astro + Cloudflare Pages</footer>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+.wrangler/
+.tmp-dev/
+miniflare-email-store/
+node_modules/
+dist/
+.astro/
+worker-configuration.d.ts

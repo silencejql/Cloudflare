@@ -1,0 +1,65 @@
+---
+import { getCollection } from 'astro:content';
+import '../../styles/blog.css';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+const toArray = (v: unknown): string[] =>
+  v == null ? [] : Array.isArray(v) ? v.map(String) : [String(v)];
+
+const fmt = (d: Date) =>
+  new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' }).format(d);
+
+// 简单按年份分组
+const byYear = new Map<number, typeof posts>();
+for (const post of posts) {
+  const y = post.data.date.getUTCFullYear();
+  if (!byYear.has(y)) byYear.set(y, []);
+  byYear.get(y)!.push(post);
+}
+const years = [...byYear.entries()].sort((a, b) => b[0] - a[0]);
+---
+
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文章列表 - 我的博客</title>
+    <link rel="stylesheet" href="/blog.css" />
+  </head>
+  <body class="list-page">
+    <header class="site-header">
+      <nav><a href="/">首页</a><span class="sep">/</span><span>文章</span></nav>
+    </header>
+    <main class="list-wrap">
+      <h1>文章列表 <small>共 {posts.length} 篇</small></h1>
+      {years.map(([year, items]) => (
+        <section class="year-group">
+          <h2>{year}</h2>
+          <ul class="post-list">
+            {items.map((post) => {
+              const cats = toArray(post.data.categories);
+              const tags = toArray(post.data.tags);
+              return (
+                <li>
+                  <a href={`/posts/${post.id}/`}>{post.data.title}</a>
+                  <time datetime={post.data.date.toISOString().slice(0, 10)}>{fmt(post.data.date)}</time>
+                  {post.data.description && <p class="desc">{post.data.description}</p>}
+                  {(cats.length > 0 || tags.length > 0) && (
+                    <div class="list-meta">
+                      {cats.map((c) => <a class="chip" href={`/categories/${encodeURIComponent(c)}/`}>{c}</a>)}
+                      {tags.map((t) => <a class="chip tag" href={`/tags/${encodeURIComponent(t)}/`}>#{t}</a>)}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </main>
+    <footer class="site-footer"><a href="/">← 返回首页</a></footer>
+  </body>
+</html>

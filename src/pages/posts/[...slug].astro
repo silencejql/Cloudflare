@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import '../../styles/blog.css';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const toArray = (v: unknown): string[] =>
+  v == null ? [] : Array.isArray(v) ? v.map(String) : [String(v)];
+
+const cats = toArray(post.data.categories);
+const tags = toArray(post.data.tags);
+
+const dateText = post.data.date
+  ? new Intl.DateTimeFormat('zh-CN', {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      timeZone: 'UTC',
+    }).format(post.data.date)
+  : '';
+
+---
+
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{post.data.title} - 我的博客</title>
+    {post.data.description && <meta name="description" content={post.data.description} />}
+    <link rel="stylesheet" href="/blog.css" />
+  </head>
+  <body class="post-page">
+    <header class="site-header">
+      <nav><a href="/">首页</a><span class="sep">/</span><a href="/posts/">文章</a></nav>
+    </header>
+
+    <main class="post-wrap">
+      <article class="post">
+        <h1>{post.data.title}</h1>
+        <div class="post-meta">
+          {dateText && <time datetime={post.data.date.toISOString().slice(0, 10)}>{dateText}</time>}
+          {cats.length > 0 && <span class="meta-item">分类：{cats.map((c) => <a href={`/categories/${encodeURIComponent(c)}/`}>{c}</a>)}</span>}
+          {tags.length > 0 && <span class="meta-item">标签：{tags.map((t) => <a href={`/tags/${encodeURIComponent(t)}/`}>#{t}</a>)}</span>}
+        </div>
+        {post.data.description && <p class="post-desc">{post.data.description}</p>}
+        <div class="post-content">
+          <Content />
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer"><a href="/posts/">← 返回文章列表</a></footer>
+  </body>
+</html>
