@@ -2,6 +2,8 @@
 import { getCollection, render } from 'astro:content';
 import ArticleLayout from '../../components/ArticleLayout.astro';
 import PasswordGate from '../../components/PasswordGate.astro';
+import Comments from '../../components/Comments.astro';
+import StatsBadge from '../../components/StatsBadge.astro';
 import { taxonomyUrl } from '../../lib/taxonomy';
 
 export async function getStaticPaths() {
@@ -49,6 +51,12 @@ const dateText = new Intl.DateTimeFormat('zh-CN', {
     ) : (
       <div class="post-content"><Content /></div>
     )}
+
+    <div class="post-foot">
+      <StatsBadge path={'/posts/' + post.id + '/'} />
+    </div>
+
+    {post.data.comments && !locked && <Comments slug={post.id} />}
   </article>
 </ArticleLayout>
 

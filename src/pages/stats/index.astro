@@ -1,0 +1,53 @@
+---
+import ArticleLayout from '../../components/ArticleLayout.astro';
+import { readRecentDays, readStats, readTopPaths } from '../../lib/db';
+
+export const prerender = false;
+
+const stats = await readStats();
+const top = await readTopPaths(12);
+const days = await readRecentDays(14);
+const peak = Math.max(1, ...days.map((d) => d.views));
+
+const shortPath = (p: string) => (p.length > 52 ? p.slice(0, 50) + '…' : p);
+---
+<ArticleLayout title="访问统计" active="stats" description="博客的浏览与访客数据">
+  <section class="stats-cards">
+    <div class="stats-card"><strong>{stats.totalViews}</strong><span>总浏览量</span></div>
+    <div class="stats-card"><strong>{stats.todayViews}</strong><span>今日浏览</span></div>
+    <div class="stats-card"><strong>{stats.uniqueVisitors}</strong><span>累计访客</span></div>
+    <div class="stats-card"><strong>{top.length}</strong><span>被访问页面</span></div>
+  </section>
+
+  <section class="stats-block">
+    <h2>最近 14 天</h2>
+    {days.length === 0 ? (
+      <p class="stats-empty">还没有浏览数据。</p>
+    ) : (
+      <div class="chart">
+        {days.map((d) => (
+          <div class="chart-col" title={`${d.day}：${d.views} 次`}>
+            <div class="chart-bar" style={`height:${Math.max(4, Math.round((d.views / peak) * 100))}%`}></div>
+            <span class="chart-label">{d.day.slice(5)}</span>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <section class="stats-block">
+    <h2>热门页面</h2>
+    {top.length === 0 ? (
+      <p class="stats-empty">还没有页面浏览记录。</p>
+    ) : (
+      <ol class="top-list">
+        {top.map((row) => (
+          <li>
+            <a href={row.path}>{shortPath(decodeURIComponent(row.path))}</a>
+            <span class="top-views">{row.views}</span>
+          </li>
+        ))}
+      </ol>
+    )}
+  </section>
+</ArticleLayout>

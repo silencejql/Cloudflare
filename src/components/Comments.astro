@@ -1,0 +1,116 @@
+---
+interface Props { slug: string; enabled?: boolean; }
+const { slug, enabled = true } = Astro.props;
+---
+{enabled && (
+  <section class="comments" data-comments data-slug={slug}>
+    <h2 class="comments-title">评论 <span class="comments-count" data-comments-count>0</span></h2>
+
+    <div class="comment-list" data-comments-list>
+      <p class="comment-empty">还没有评论，来说两句吧。</p>
+    </div>
+
+    <form class="comment-form" data-comment-form>
+      <div class="comment-row">
+        <label class="sr-only" for="comment-author">昵称</label>
+        <input id="comment-author" name="author" type="text" maxlength="40" placeholder="你的昵称" autocomplete="nickname" required />
+      </div>
+      <div class="comment-row">
+        <label class="sr-only" for="comment-content">评论内容</label>
+        <textarea id="comment-content" name="content" rows="4" maxlength="2000" placeholder="写下你的想法…" required></textarea>
+      </div>
+      <input type="text" name="website" class="comment-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <div class="comment-actions">
+        <p class="comment-hint" data-comment-hint>请文明发言，评论会立即保存。</p>
+        <button type="submit" class="btn primary">发表评论</button>
+      </div>
+    </form>
+  </section>
+)}
+
+{enabled && (
+  <script define:vars={{ slug }}>
+    (function () {
+      const root = Array.from(document.querySelectorAll('[data-comments]')).find(function (el) {
+        return el.getAttribute('data-slug') === slug;
+      });
+      if (!root) return;
+
+      const list = root.querySelector('[data-comments-list]');
+      const count = root.querySelector('[data-comments-count]');
+      const form = root.querySelector('[data-comment-form]');
+      const hint = root.querySelector('[data-comment-hint]');
+
+      const escapeHtml = function (s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      };
+
+      function render(items) {
+        count.textContent = String(items.length);
+        if (!items.length) {
+          list.innerHTML = '<p class="comment-empty">还没有评论，来说两句吧。</p>';
+          return;
+        }
+        list.innerHTML = items
+          .map(function (c) {
+            const when = new Date(c.created_at).toLocaleString('zh-CN', { hour12: false });
+            return (
+              '<article class="comment-item">' +
+              '<header class="comment-head"><strong>' + escapeHtml(c.author) + '</strong><time>' + escapeHtml(when) + '</time></header>' +
+              '<div class="comment-body">' + escapeHtml(c.content).replace(/\n/g, '<br />') + '</div>' +
+              '</article>'
+            );
+          })
+          .join('');
+      }
+
+      async function load() {
+        try {
+          const res = await fetch('/api/comments?slug=' + encodeURIComponent(slug), { headers: { accept: 'application/json' } });
+          const data = await res.json();
+          if (data && data.ok) render(data.comments || []);
+          else hint.textContent = '评论暂时不可用。';
+        } catch {
+          hint.textContent = '评论暂时加载失败，请稍后再试。';
+        }
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const author = form.author.value.trim();
+        const content = form.content.value.trim();
+        if (!author || !content) return;
+
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        hint.textContent = '正在发表…';
+
+        try {
+          const res = await fetch('/api/comments', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ slug: slug, author: author, content: content, honeypot: form.website.value }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            form.content.value = '';
+            hint.textContent = '评论已发表，谢谢分享！';
+            await load();
+          } else if (data && data.error === 'rate_limited') {
+            hint.textContent = '评论太频繁了，请稍后再试。';
+          } else {
+            hint.textContent = '发表失败：' + ((data && data.error) || res.status);
+          }
+        } catch {
+          hint.textContent = '网络异常，请稍后再试。';
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      load();
+    })();
+  </script>
+)}

@@ -1,0 +1,87 @@
+---
+// Records a page view and shows the running totals. Rendered on every page;
+// the script is a no-op when the D1 binding is missing.
+interface Props { path: string; record?: boolean; label?: string; }
+const { path, record = true, label } = Astro.props;
+---
+<aside class="stats-bar" data-stats data-path={path}>
+  {label && <span class="stat-label">{label}</span>}
+  <span class="stat"><span class="stat-num" data-stat-total>–</span> 次浏览</span>
+  <span class="stat-divider">·</span>
+  <span class="stat"><span class="stat-num" data-stat-visitors>–</span> 位访客</span>
+  <span class="stat-divider">·</span>
+  <span class="stat"><span class="stat-num" data-stat-today>–</span> 今日</span>
+</aside>
+
+<script define:vars={{ path, record }}>
+  (function () {
+    const root = Array.from(document.querySelectorAll('[data-stats]')).find(function (el) {
+      return el.getAttribute('data-path') === path;
+    });
+    if (!root) return;
+
+    const total = root.querySelector('[data-stat-total]');
+    const visitors = root.querySelector('[data-stat-visitors]');
+    const today = root.querySelector('[data-stat-today]');
+
+    function paint(stats) {
+      if (!stats) return;
+      total.textContent = String(stats.totalViews ?? 0);
+      visitors.textContent = String(stats.uniqueVisitors ?? 0);
+      today.textContent = String(stats.todayViews ?? 0);
+    }
+
+    function visitorId() {
+      try {
+        let id = localStorage.getItem('blog-visitor');
+        if (!id) {
+          id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, '').slice(0, 32);
+          localStorage.setItem('blog-visitor', id);
+        }
+        return id;
+      } catch {
+        return '';
+      }
+    }
+
+    async function read() {
+      const res = await fetch('/api/stats?path=' + encodeURIComponent(path));
+      const data = await res.json();
+      if (data && data.ok) paint(data.stats);
+    }
+
+    async function run() {
+      try {
+        if (!record) {
+          await read();
+          return;
+        }
+        // Count once per session per path so reloads do not inflate the numbers.
+        let counted = false;
+        try {
+          counted = sessionStorage.getItem('blog-viewed:' + path) === '1';
+        } catch {
+          counted = false;
+        }
+        if (counted) {
+          await read();
+          return;
+        }
+        try {
+          sessionStorage.setItem('blog-viewed:' + path, '1');
+        } catch {}
+        const res = await fetch('/api/stats', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ path: path, visitorId: visitorId() }),
+        });
+        const data = await res.json();
+        if (data && data.ok) paint(data.stats);
+      } catch {
+        root.hidden = true;
+      }
+    }
+
+    run();
+  })();
+</script>

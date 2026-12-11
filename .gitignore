@@ -1,5 +1,6 @@
 .wrangler/
 .tmp-dev/
+.certs/
 miniflare-email-store/
 node_modules/
 dist/

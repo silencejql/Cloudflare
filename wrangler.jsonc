@@ -8,6 +8,13 @@
 		"directory": "./dist",
 		"binding": "ASSETS"
 	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "myblog",
+			"database_id": "753124a8-e21d-4e31-a9fa-d7a850d3d6c9"
+		}
+	],
 	"observability": {
 		"enabled": true
 	}

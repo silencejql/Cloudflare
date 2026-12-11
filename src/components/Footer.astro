@@ -1,6 +1,10 @@
+---
+import StatsBadge from './StatsBadge.astro';
+---
 <footer class="site-footer">
   <div class="footer-inner">
     <span>Silence 的博客 · 共收录技术与生活点滴</span>
+    <StatsBadge path="/" record={false} label="全站" />
     <span>Powered by <a href="https://astro.build/">Astro</a> + Cloudflare Pages</span>
   </div>
 </footer>
