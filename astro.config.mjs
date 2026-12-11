@@ -111,9 +111,6 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
-    // satori/resvg ship native Node binaries; they are only used while
-    // prerendering social cards at build time, so keep them out of the Worker bundle.
-    ssr: { external: ['@resvg/resvg-js', 'satori', 'satori-html'] },
     ...(https ? { server: { https } } : {}),
   },
   integrations: [

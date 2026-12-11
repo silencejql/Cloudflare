@@ -7,9 +7,6 @@ node_modules/
 dist/
 .astro/
 worker-configuration.d.ts
-10
-*.html
-src/content/blog/config.ts
 
 # generated OG cards (npm run cards)
 public/social-cards/
