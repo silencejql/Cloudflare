@@ -7,8 +7,12 @@
     "dev": "node scripts/dev.mjs",
     "start": "node scripts/dev.mjs",
     "build": "astro build",
+    "build:pages": "astro build && node scripts/build-pages.mjs",
     "preview": "astro preview",
-    "cert": "node scripts/gen-cert.mjs"
+    "cert": "node scripts/gen-cert.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:worker": "node scripts/deploy.mjs --no-build worker",
+    "deploy:pages": "node scripts/deploy.mjs --no-build pages"
   },
   "keywords": [],
   "author": "",
