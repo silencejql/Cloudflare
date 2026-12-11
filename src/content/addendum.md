@@ -1,7 +1,7 @@
 ---
 avatarImage:
   src: ./avatar.jpg
-  alt: Silence 的头像
+  alt: SilenceJql 的头像
 ---
 
 谢谢你读到这里。如果文章对你有帮助，欢迎在下方留言，或者通过页脚的链接找到我。

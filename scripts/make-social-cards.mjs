@@ -11,7 +11,7 @@ import GithubSlugger from 'github-slugger';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const blogDir = join(root, 'src', 'content', 'blog');
 const outDir = join(root, 'public', 'social-cards');
-const siteTitle = 'Silence 的博客';
+const siteTitle = 'SilenceJql 的博客';
 
 const WIDTH = 1200;
 const HEIGHT = 630;

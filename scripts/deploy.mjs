@@ -1,5 +1,5 @@
 // Build once, then deploy the same output to both Cloudflare targets:
-//   - Worker `myblob`            (wrangler deploy, assets = dist/client)
+//   - Worker `myblog`            (wrangler deploy, assets = dist/client)
 //   - Pages project `silencejql` (wrangler pages deploy, assets = dist/pages)
 //
 // `node scripts/deploy.mjs`            -> build + deploy both
@@ -45,7 +45,7 @@ async function build() {
 }
 
 async function deployWorker() {
-  console.log('\n==> deploy Worker (myblob)');
+  console.log('\n==> deploy Worker (myblog)');
   await run(node, [wrangler, 'deploy'], root);
 }
 
@@ -61,5 +61,5 @@ if (!flags.has('--no-build')) await build();
 if (wantWorker) await deployWorker();
 if (wantPages) await deployPages();
 
-console.log('\nDone. Worker: https://myblob.silencejql.workers.dev');
+console.log('\nDone. Worker: https://myblog.silencejql.workers.dev');
 if (wantPages) console.log('      Pages : https://silencejql.pages.dev');

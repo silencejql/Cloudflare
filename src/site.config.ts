@@ -2,9 +2,9 @@ import type { SiteConfig } from '~/types'
 
 const siteConfig: SiteConfig = {
   site: 'https://silencejql.pages.dev',
-  title: 'Silence 的博客',
+  title: 'SilenceJql 的博客',
   description: '技术记录 · 生活随想 —— 关于代码、系统与日常的长期笔记。',
-  author: 'Silence',
+  author: 'SilenceJql',
   tags: ['Blog', 'Astro', 'Cloudflare', 'Terminal', 'MultiTerm'],
   socialCardAvatarImage: './src/content/avatar.jpg',
   font: 'JetBrains Mono Variable',
