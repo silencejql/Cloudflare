@@ -1,0 +1,19 @@
+---
+const { active = '' } = Astro.props;
+const nav = [
+  { href: '/', label: '首页', key: 'home' },
+  { href: '/posts/', label: '文章', key: 'posts' },
+  { href: '/categories/', label: '分类', key: 'categories' },
+  { href: '/tags/', label: '标签', key: 'tags' },
+];
+---
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/"><span class="brand-mark">✦</span> Silence 的博客</a>
+    <nav class="main-nav">
+      {nav.map((item) => (
+        <a href={item.href} class:list={['nav-link', { active: active === item.key }]}>{item.label}</a>
+      ))}
+    </nav>
+  </div>
+</header>

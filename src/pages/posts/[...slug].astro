@@ -1,6 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
-import '../../styles/blog.css';
+import ArticleLayout from '../../components/ArticleLayout.astro';
+import PasswordGate from '../../components/PasswordGate.astro';
+import { taxonomyUrl } from '../../lib/taxonomy';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -18,44 +20,66 @@ const toArray = (v: unknown): string[] =>
 
 const cats = toArray(post.data.categories);
 const tags = toArray(post.data.tags);
+const password = typeof post.data.password === 'string' && post.data.password.trim() ? post.data.password.trim() : '';
+const locked = password.length > 0;
 
-const dateText = post.data.date
-  ? new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric', month: '2-digit', day: '2-digit',
-      timeZone: 'UTC',
-    }).format(post.data.date)
-  : '';
-
+const dateText = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC',
+}).format(post.data.date);
 ---
 
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{post.data.title} - 我的博客</title>
-    {post.data.description && <meta name="description" content={post.data.description} />}
-    <link rel="stylesheet" href="/blog.css" />
-  </head>
-  <body class="post-page">
-    <header class="site-header">
-      <nav><a href="/">首页</a><span class="sep">/</span><a href="/posts/">文章</a></nav>
-    </header>
+<ArticleLayout title={post.data.title} active="posts" description={post.data.description}>
+  <article class="post" data-post-id={post.id}>
+    <h1>{post.data.title}</h1>
+    <div class="post-meta">
+      <time datetime={post.data.date.toISOString().slice(0, 10)}>{dateText}</time>
+      {cats.length > 0 && <span class="meta-item">分类：{cats.map((c) => <a href={taxonomyUrl('categories', c)}>{c}</a>)}</span>}
+      {tags.length > 0 && <span class="meta-item">标签：{tags.map((t) => <a href={taxonomyUrl('tags', t)}>#{t}</a>)}</span>}
+      {locked && <span class="meta-item lock-badge">🔒 密码保护</span>}
+    </div>
+    {post.data.description && <p class="post-desc">{post.data.description}</p>}
 
-    <main class="post-wrap">
-      <article class="post">
-        <h1>{post.data.title}</h1>
-        <div class="post-meta">
-          {dateText && <time datetime={post.data.date.toISOString().slice(0, 10)}>{dateText}</time>}
-          {cats.length > 0 && <span class="meta-item">分类：{cats.map((c) => <a href={`/categories/${encodeURIComponent(c)}/`}>{c}</a>)}</span>}
-          {tags.length > 0 && <span class="meta-item">标签：{tags.map((t) => <a href={`/tags/${encodeURIComponent(t)}/`}>#{t}</a>)}</span>}
-        </div>
-        {post.data.description && <p class="post-desc">{post.data.description}</p>}
-        <div class="post-content">
+    {locked ? (
+      <div class="locked-body">
+        <PasswordGate />
+        <div class="post-content encrypted" data-encrypted-content hidden>
           <Content />
         </div>
-      </article>
-    </main>
+      </div>
+    ) : (
+      <div class="post-content"><Content /></div>
+    )}
+  </article>
+</ArticleLayout>
 
-    <footer class="site-footer"><a href="/posts/">← 返回文章列表</a></footer>
-  </body>
-</html>
+{locked && (
+  <script define:vars={{ expectedPassword: password, postId: post.id }}>
+    const gate = document.currentScript.closest('body');
+    const wrapper = gate.querySelector('.post[data-post-id="' + postId + '"]');
+    const form = wrapper.querySelector('[data-password-form]');
+    const error = wrapper.querySelector('[data-password-error]');
+    const content = wrapper.querySelector('[data-encrypted-content]');
+    const gateEl = wrapper.querySelector('[data-password-gate]');
+    const storeKey = 'blog-pw-' + postId;
+
+    function unlock() {
+      content.hidden = false;
+      gateEl.hidden = true;
+      error.hidden = true;
+    }
+    if (sessionStorage.getItem(storeKey) === '1') unlock();
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = form.querySelector('input[name="password"]');
+      if (input.value === expectedPassword) {
+        sessionStorage.setItem(storeKey, '1');
+        unlock();
+      } else {
+        error.hidden = false;
+        input.focus();
+        input.select();
+      }
+    });
+  </script>
+)}

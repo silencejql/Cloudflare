@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import ArticleLayout from '../../components/ArticleLayout.astro';
+import { getTaxonomy, taxonomyUrl } from '../../lib/taxonomy';
+
+const taxonomy = getTaxonomy(await getCollection('blog'));
+const categories = taxonomy.categories;
+const max = Math.max(...categories.map((c) => c.count), 1);
+---
+
+<ArticleLayout title="分类归档" active="categories">
+  <p slot="subtitle" class="page-lead">共 {categories.length} 个分类。点击分类查看该分类下的文章。</p>
+  <div class="taxonomy-cloud">
+    {categories.map((c) => (
+      <a class="taxonomy-item" href={taxonomyUrl('categories', c.name)}>
+        <span class="taxonomy-name">{c.name}</span>
+        <span class="taxonomy-count" style={`--weight:${0.6 + (c.count / max) * 1.4}`}>{c.count} 篇</span>
+      </a>
+    ))}
+  </div>
+</ArticleLayout>
