@@ -1,93 +1,152 @@
 ---
-import { getCollection, render } from 'astro:content';
-import ArticleLayout from '../../components/ArticleLayout.astro';
-import PasswordGate from '../../components/PasswordGate.astro';
-import Comments from '../../components/Comments.astro';
-import StatsBadge from '../../components/StatsBadge.astro';
-import { taxonomyUrl } from '../../lib/taxonomy';
+import { getCollection, render } from 'astro:content'
+import type { MarkdownHeading } from 'astro'
+import Layout from '~/layouts/Layout.astro'
+import PostInfo from '~/components/PostInfo.astro'
+import Tags from '~/components/Tags.astro'
+import TableOfContents from '~/components/TableOfContents.astro'
+import PostAddendum from '~/components/PostAddendum.astro'
+import Comments from '~/components/Comments.astro'
+import StatsBadge from '~/components/StatsBadge.astro'
+import PasswordGate from '~/components/PasswordGate.astro'
+import { TagsGroup, getSortedPosts } from '~/utils'
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post },
-  }));
+  const posts = await getCollection('posts')
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }))
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { post } = Astro.props
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
 
-const toArray = (v: unknown): string[] =>
-  v == null ? [] : Array.isArray(v) ? v.map(String) : [String(v)];
+const tagsGroup = await TagsGroup.build()
+const tags = post.data.tags?.length ? tagsGroup.matchMany(post.data.tags) : undefined
 
-const cats = toArray(post.data.categories);
-const tags = toArray(post.data.tags);
-const password = typeof post.data.password === 'string' && post.data.password.trim() ? post.data.password.trim() : '';
-const locked = password.length > 0;
+const password =
+  typeof post.data.password === 'string' && post.data.password.trim()
+    ? post.data.password.trim()
+    : ''
+const locked = password.length > 0
 
-const dateText = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC',
-}).format(post.data.date);
+const showToc = post.data.toc !== false && headings.length > 0
+
+const addendumEntries = await getCollection('addendum')
+const addendum = addendumEntries[0]
+const AddendumContent = addendum ? (await render(addendum)).Content : undefined
+
+const allPosts = (await getSortedPosts()).reverse()
+const index = allPosts.findIndex((p) => p.id === post.id)
+const prev = index > 0 ? allPosts[index - 1] : undefined
+const next = index >= 0 && index < allPosts.length - 1 ? allPosts[index + 1] : undefined
 ---
 
-<ArticleLayout title={post.data.title} active="posts" description={post.data.description}>
-  <article class="post" data-post-id={post.id}>
-    <h1>{post.data.title}</h1>
-    <div class="post-meta">
-      <time datetime={post.data.date.toISOString().slice(0, 10)}>{dateText}</time>
-      {cats.length > 0 && <span class="meta-item">分类：{cats.map((c) => <a href={taxonomyUrl('categories', c)}>{c}</a>)}</span>}
-      {tags.length > 0 && <span class="meta-item">标签：{tags.map((t) => <a href={taxonomyUrl('tags', t)}>#{t}</a>)}</span>}
-      {locked && <span class="meta-item lock-badge">🔒 密码保护</span>}
-    </div>
-    {post.data.description && <p class="post-desc">{post.data.description}</p>}
+<Layout
+  title={post.data.title}
+  description={remarkPluginFrontmatter.description || post.data.description}
+  tags={post.data.tags}
+  author={post.data.author}
+>
+  <div class="flex flex-col xl:flex-row xl:items-start xl:gap-8 max-w-full">
+    <article class="min-w-0 flex-1 py-7.5">
+      <h1 class="md:mx-2 mb-3 text-[1.75rem] text-heading1 font-semibold">
+        # {post.data.title}
+      </h1>
+      <PostInfo post={post} class="md:mx-2 mb-5" />
+      {tags && <div class="md:mx-2 mb-6"><Tags tags={tags} /></div>}
 
-    {locked ? (
-      <div class="locked-body">
-        <PasswordGate />
-        <div class="post-content encrypted" data-encrypted-content hidden>
-          <Content />
-        </div>
-      </div>
-    ) : (
-      <div class="post-content"><Content /></div>
-    )}
-
-    <div class="post-foot">
-      <StatsBadge path={'/posts/' + post.id + '/'} />
-    </div>
-
-    {post.data.comments && !locked && <Comments slug={post.id} />}
-  </article>
-</ArticleLayout>
-
-{locked && (
-  <script define:vars={{ expectedPassword: password, postId: post.id }}>
-    const gate = document.currentScript.closest('body');
-    const wrapper = gate.querySelector('.post[data-post-id="' + postId + '"]');
-    const form = wrapper.querySelector('[data-password-form]');
-    const error = wrapper.querySelector('[data-password-error]');
-    const content = wrapper.querySelector('[data-encrypted-content]');
-    const gateEl = wrapper.querySelector('[data-password-gate]');
-    const storeKey = 'blog-pw-' + postId;
-
-    function unlock() {
-      content.hidden = false;
-      gateEl.hidden = true;
-      error.hidden = true;
-    }
-    if (sessionStorage.getItem(storeKey) === '1') unlock();
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = form.querySelector('input[name="password"]');
-      if (input.value === expectedPassword) {
-        sessionStorage.setItem(storeKey, '1');
-        unlock();
-      } else {
-        error.hidden = false;
-        input.focus();
-        input.select();
+      {
+        locked ? (
+          <div class="my-6">
+            <PasswordGate />
+            <div class="prose" data-encrypted-content hidden>
+              <Content />
+            </div>
+          </div>
+        ) : (
+          <div class="prose">
+            <Content />
+          </div>
+        )
       }
-    });
-  </script>
-)}
+
+      <div class="mt-8 flex justify-end">
+        <StatsBadge path={'/posts/' + post.id + '/'} />
+      </div>
+
+      {
+        AddendumContent && (
+          <PostAddendum avatarImage={addendum.data.avatarImage}>
+            <AddendumContent />
+          </PostAddendum>
+        )
+      }
+
+      {
+        post.data.comments && !locked && (
+          <Comments slug={post.id} />
+        )
+      }
+
+      <nav class="mt-8 flex flex-col sm:flex-row gap-3 text-sm" aria-label="Post navigation">
+        {
+          prev && (
+            <a class="button !pl-3.5 flex items-center" href={`/posts/${prev.id}`}>
+              ← {prev.data.title}
+            </a>
+          )
+        }
+        {
+          next && (
+            <a class="button !pr-3.5 flex items-center sm:ml-auto" href={`/posts/${next.id}`}>
+              {next.data.title} →
+            </a>
+          )
+        }
+      </nav>
+    </article>
+
+    {
+      showToc && (
+        <aside class="xl:basis-[274px] 2xl:basis-[320px] xl:shrink-0 xl:order-2">
+          <TableOfContents headings={headings as MarkdownHeading[]} />
+        </aside>
+      )
+    }
+  </div>
+</Layout>
+
+{
+  locked && (
+    <script define:vars={{ expectedPassword: password, postId: post.id }}>
+      ;(function () {
+        const article = document.querySelector('article')
+        if (!article) return
+        const form = article.querySelector('[data-password-form]')
+        const error = article.querySelector('[data-password-error]')
+        const content = article.querySelector('[data-encrypted-content]')
+        const gate = article.querySelector('[data-password-gate]')
+        const storeKey = 'blog-pw-' + postId
+
+        function unlock() {
+          content.hidden = false
+          gate.hidden = true
+          error.hidden = true
+        }
+        if (sessionStorage.getItem(storeKey) === '1') unlock()
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault()
+          const input = form.querySelector('input[name="password"]')
+          if (input.value === expectedPassword) {
+            sessionStorage.setItem(storeKey, '1')
+            unlock()
+          } else {
+            error.hidden = false
+            input.focus()
+            input.select()
+          }
+        })
+      })()
+    </script>
+  )
+}

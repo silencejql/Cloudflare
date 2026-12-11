@@ -1,18 +1,22 @@
 ---
-import ArticleLayout from '../../components/ArticleLayout.astro';
-import { readRecentDays, readStats, readTopPaths } from '../../lib/db';
+import Layout from '~/layouts/Layout.astro'
+import PageHeader from '~/components/PageHeader.astro'
+import { readRecentDays, readStats, readTopPaths } from '~/lib/db'
 
-export const prerender = false;
+export const prerender = false
 
-const stats = await readStats();
-const top = await readTopPaths(12);
-const days = await readRecentDays(14);
-const peak = Math.max(1, ...days.map((d) => d.views));
+const stats = await readStats()
+const top = await readTopPaths(12)
+const days = await readRecentDays(14)
+const peak = Math.max(1, ...days.map((d) => d.views))
 
-const shortPath = (p: string) => (p.length > 52 ? p.slice(0, 50) + '…' : p);
+const shortPath = (p: string) => (p.length > 52 ? p.slice(0, 50) + '…' : p)
 ---
-<ArticleLayout title="访问统计" active="stats" description="博客的浏览与访客数据">
-  <section class="stats-cards">
+
+<Layout title="Stats" description="博客的浏览与访客数据">
+  <PageHeader title="Stats" />
+
+  <section class="stats-cards mt-6">
     <div class="stats-card"><strong>{stats.totalViews}</strong><span>总浏览量</span></div>
     <div class="stats-card"><strong>{stats.todayViews}</strong><span>今日浏览</span></div>
     <div class="stats-card"><strong>{stats.uniqueVisitors}</strong><span>累计访客</span></div>
@@ -50,4 +54,4 @@ const shortPath = (p: string) => (p.length > 52 ? p.slice(0, 50) + '…' : p);
       </ol>
     )}
   </section>
-</ArticleLayout>
+</Layout>

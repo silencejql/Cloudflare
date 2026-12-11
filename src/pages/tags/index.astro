@@ -1,20 +1,26 @@
 ---
-import { getCollection } from 'astro:content';
-import ArticleLayout from '../../components/ArticleLayout.astro';
-import { getTaxonomy, taxonomyUrl } from '../../lib/taxonomy';
+import { getCollection } from 'astro:content'
+import Layout from '~/layouts/Layout.astro'
+import PageHeader from '~/components/PageHeader.astro'
+import TagsSection from '~/components/TagsSection.astro'
+import SeriesSection from '~/components/SeriesSection.astro'
+import DividerText from '~/components/DividerText.astro'
+import { getSortedPosts, SeriesGroup } from '~/utils'
 
-const taxonomy = getTaxonomy(await getCollection('blog'));
-const tags = taxonomy.tags;
-const max = Math.max(...tags.map((t) => t.count), 1);
+const posts = (await getSortedPosts()).reverse()
+const seriesGroup = await SeriesGroup.build(posts)
+const hasSeries = seriesGroup.collations.length > 0
 ---
 
-<ArticleLayout title="标签归档" active="tags">
-  <p slot="subtitle" class="page-lead">共 {tags.length} 个标签。字体越大表示文章越多。</p>
-  <div class="tag-cloud">
-    {tags.map((t) => (
-      <a class="tag-cloud-item" href={taxonomyUrl('tags', t.name)} style={`--weight:${0.8 + (t.count / max) * 1.6}`}>
-        #{t.name}<sup>{t.count}</sup>
-      </a>
-    ))}
-  </div>
-</ArticleLayout>
+<Layout title="Tags" description="按标签浏览全部文章">
+  <PageHeader title="Tags" />
+  <TagsSection posts={posts} />
+  {
+    hasSeries && (
+      <>
+        <DividerText text="Series" />
+        <SeriesSection posts={posts} />
+      </>
+    )
+  }
+</Layout>

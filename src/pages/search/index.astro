@@ -1,20 +1,23 @@
 ---
-import ArticleLayout from '../../components/ArticleLayout.astro';
-import { getCollection } from 'astro:content';
-import { getTaxonomy } from '../../lib/taxonomy';
+import { getCollection } from 'astro:content'
+import Layout from '~/layouts/Layout.astro'
+import PageHeader from '~/components/PageHeader.astro'
+import { getTaxonomy } from '~/lib/taxonomy'
 
-export const prerender = true;
+export const prerender = true
 
-const posts = await getCollection('blog');
-const taxonomy = getTaxonomy(posts);
-const tags = taxonomy.tags.slice(0, 18);
-const categories = taxonomy.categories.slice(0, 10);
+const posts = await getCollection('posts')
+const taxonomy = getTaxonomy(posts)
+const tags = taxonomy.tags.slice(0, 18)
+const categories = taxonomy.categories.slice(0, 10)
 ---
-<ArticleLayout title="搜索" active="search" description="搜索站内文章标题、摘要与正文">
-  <p slot="subtitle" class="page-lead">输入关键词，即时搜索全部文章。</p>
+
+<Layout title="Search" description="搜索站内文章标题、摘要与正文">
+  <PageHeader title="Search" />
+  <p class="my-4 text-foreground/80">输入关键词，即时搜索全部文章。</p>
 
   <div class="search-box" data-search-box>
-    <form class="search-form" data-search-form role="search" action="/search/" method="get">
+    <form class="search-form" data-search-form role="search" action="/search" method="get">
       <div class="search-field">
         <span class="search-icon" aria-hidden="true">⌕</span>
         <input
@@ -28,12 +31,12 @@ const categories = taxonomy.categories.slice(0, 10);
         />
         <button class="search-clear" type="button" data-search-clear aria-label="清空" hidden>×</button>
       </div>
-      <button class="btn primary search-submit" type="submit">搜索</button>
+      <button class="search-submit" type="submit">搜索</button>
     </form>
     <div class="search-filters" data-search-filters>
-      <button class="chip filter-chip active" type="button" data-filter="all">全部</button>
-      <button class="chip filter-chip" type="button" data-filter="title">仅标题</button>
-      <button class="chip filter-chip" type="button" data-filter="body">仅正文</button>
+      <button class="filter-chip active" type="button" data-filter="all">全部</button>
+      <button class="filter-chip" type="button" data-filter="title">仅标题</button>
+      <button class="filter-chip" type="button" data-filter="body">仅正文</button>
     </div>
   </div>
 
@@ -45,7 +48,7 @@ const categories = taxonomy.categories.slice(0, 10);
       <h3>试试这些标签</h3>
       <div class="chip-cloud">
         {tags.map((t) => (
-          <button class="chip tag suggest-chip" type="button" data-suggest={t.name}>#{t.name} <b>{t.count}</b></button>
+          <button class="chip suggest-chip" type="button" data-suggest={t.name}>#{t.name} <b>{t.count}</b></button>
         ))}
       </div>
     </div>
@@ -58,36 +61,36 @@ const categories = taxonomy.categories.slice(0, 10);
       </div>
     </div>
   </section>
-</ArticleLayout>
+</Layout>
 
 <script>
   type Doc = {
-    url: string;
-    title: string;
-    description: string;
-    categories: string[];
-    tags: string[];
-    date: string;
-    locked: boolean;
-    text: string;
-  };
+    url: string
+    title: string
+    description: string
+    categories: string[]
+    tags: string[]
+    date: string
+    locked: boolean
+    text: string
+  }
 
-  const root = document.querySelector('[data-search-box]');
+  const root = document.querySelector('[data-search-box]')
   if (root) {
-    const form = document.querySelector<HTMLFormElement>('[data-search-form]')!;
-    const input = document.querySelector<HTMLInputElement>('[data-search-input]')!;
-    const clearBtn = document.querySelector<HTMLButtonElement>('[data-search-clear]')!;
-    const meta = document.querySelector<HTMLElement>('[data-search-meta]')!;
-    const results = document.querySelector<HTMLElement>('[data-search-results]')!;
-    const suggest = document.querySelector<HTMLElement>('[data-search-suggest]')!;
-    const filterBar = document.querySelector<HTMLElement>('[data-search-filters]')!;
+    const form = document.querySelector<HTMLFormElement>('[data-search-form]')!
+    const input = document.querySelector<HTMLInputElement>('[data-search-input]')!
+    const clearBtn = document.querySelector<HTMLButtonElement>('[data-search-clear]')!
+    const meta = document.querySelector<HTMLElement>('[data-search-meta]')!
+    const results = document.querySelector<HTMLElement>('[data-search-results]')!
+    const suggest = document.querySelector<HTMLElement>('[data-search-suggest]')!
+    const filterBar = document.querySelector<HTMLElement>('[data-search-filters]')!
 
-    let docs: Doc[] = [];
-    let mode: 'all' | 'title' | 'body' = 'all';
-    let loading = false;
+    let docs: Doc[] = []
+    let mode: 'all' | 'title' | 'body' = 'all'
+    let loading = false
 
     const escapeHtml = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
     /** Split a query into lower-case terms; CJK runs stay whole, latin splits on punctuation. */
     const terms = (q: string) =>
@@ -95,182 +98,184 @@ const categories = taxonomy.categories.slice(0, 10);
         .toLowerCase()
         .split(/[\s,，。;；:：!！?？'"“”‘’()（）\[\]【】/\\|]+/)
         .map((t) => t.trim())
-        .filter((t) => t.length > 0);
+        .filter((t) => t.length > 0)
 
     const highlight = (text: string, words: string[], max = 190) => {
-      if (!text) return '';
-      const lower = text.toLowerCase();
-      let at = -1;
+      if (!text) return ''
+      const lower = text.toLowerCase()
+      let at = -1
       for (const w of words) {
-        const i = lower.indexOf(w);
-        if (i >= 0 && (at < 0 || i < at)) at = i;
+        const i = lower.indexOf(w)
+        if (i >= 0 && (at < 0 || i < at)) at = i
       }
-      const start = at > 60 ? at - 60 : 0;
-      let snippet = text.slice(start, start + max);
-      if (start > 0) snippet = '…' + snippet;
-      if (start + max < text.length) snippet += '…';
-      let html = escapeHtml(snippet);
+      const start = at > 60 ? at - 60 : 0
+      let snippet = text.slice(start, start + max)
+      if (start > 0) snippet = '…' + snippet
+      if (start + max < text.length) snippet += '…'
+      let html = escapeHtml(snippet)
       for (const w of words) {
-        if (!w) continue;
-        const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-        html = html.replace(re, '<mark>$1</mark>');
+        if (!w) continue
+        const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi')
+        html = html.replace(re, '<mark>$1</mark>')
       }
-      return html;
-    };
+      return html
+    }
 
     const score = (doc: Doc, words: string[]) => {
-      const title = doc.title.toLowerCase();
-      const desc = doc.description.toLowerCase();
-      const cats = doc.categories.join(' ').toLowerCase();
-      const tags = doc.tags.join(' ').toLowerCase();
-      const body = doc.text.toLowerCase();
-      let total = 0;
-      let matched = 0;
+      const title = doc.title.toLowerCase()
+      const desc = doc.description.toLowerCase()
+      const cats = doc.categories.join(' ').toLowerCase()
+      const tags = doc.tags.join(' ').toLowerCase()
+      const body = doc.text.toLowerCase()
+      let total = 0
+      let matched = 0
       for (const w of words) {
-        let s = 0;
-        if (title === w) s += 120;
-        else if (title.includes(w)) s += 60;
-        if (tags.includes(w)) s += 24;
-        if (cats.includes(w)) s += 18;
-        if (desc.includes(w)) s += 14;
-        const bodyHits = body.split(w).length - 1;
-        if (bodyHits > 0) s += Math.min(30, 6 + bodyHits * 2);
-        if (mode === 'title' && !title.includes(w) && !tags.includes(w) && !cats.includes(w)) s = 0;
-        if (mode === 'body' && bodyHits === 0) s = 0;
-        if (s > 0) matched += 1;
-        total += s;
+        let s = 0
+        if (title === w) s += 120
+        else if (title.includes(w)) s += 60
+        if (tags.includes(w)) s += 24
+        if (cats.includes(w)) s += 18
+        if (desc.includes(w)) s += 14
+        const bodyHits = body.split(w).length - 1
+        if (bodyHits > 0) s += Math.min(30, 6 + bodyHits * 2)
+        if (mode === 'title' && !title.includes(w) && !tags.includes(w) && !cats.includes(w)) s = 0
+        if (mode === 'body' && bodyHits === 0) s = 0
+        if (s > 0) matched += 1
+        total += s
       }
       // every term must hit at least once
-      return matched === words.length ? total : 0;
-    };
+      return matched === words.length ? total : 0
+    }
 
     const render = (list: { doc: Doc; score: number }[], words: string[], q: string) => {
-      suggest.hidden = q.length > 0;
+      suggest.hidden = q.length > 0
       if (!q) {
-        meta.textContent = '';
-        results.innerHTML = '';
-        return;
+        meta.textContent = ''
+        results.innerHTML = ''
+        return
       }
       if (list.length === 0) {
-        meta.innerHTML = `没有找到与 <strong>${escapeHtml(q)}</strong> 匹配的文章。`;
-        results.innerHTML = '';
-        return;
+        meta.innerHTML = `没有找到与 <strong>${escapeHtml(q)}</strong> 匹配的文章。`
+        results.innerHTML = ''
+        return
       }
-      meta.innerHTML = `找到 <strong>${list.length}</strong> 篇与 <strong>${escapeHtml(q)}</strong> 相关的文章`;
+      meta.innerHTML = `找到 <strong>${list.length}</strong> 篇与 <strong>${escapeHtml(q)}</strong> 相关的文章`
       results.innerHTML = list
         .slice(0, 40)
         .map(({ doc }) => {
-          const snippet = highlight(doc.text, words) || highlight(doc.description, words);
-          const chips = [...doc.categories.map((c) => `<span class="chip">${escapeHtml(c)}</span>`),
-            ...doc.tags.slice(0, 4).map((t) => `<span class="chip tag">#${escapeHtml(t)}</span>`)].join('');
+          const snippet = highlight(doc.text, words) || highlight(doc.description, words)
+          const chips = [
+            ...doc.categories.map((c) => `<span class="chip">${escapeHtml(c)}</span>`),
+            ...doc.tags.slice(0, 4).map((t) => `<span class="chip tag">#${escapeHtml(t)}</span>`),
+          ].join('')
           return `<article class="search-hit">
             <h3><a href="${doc.url}">${highlight(doc.title, words, 120)}</a>${doc.locked ? '<span class="lock" title="密码保护">🔒</span>' : ''}</h3>
             <div class="search-hit-meta"><time>${doc.date}</time>${chips}</div>
             ${snippet ? `<p class="search-hit-snippet">${snippet}</p>` : ''}
-          </article>`;
+          </article>`
         })
-        .join('');
-    };
+        .join('')
+    }
 
     const search = () => {
-      const q = input.value.trim();
-      clearBtn.hidden = q.length === 0;
-      const words = terms(q);
+      const q = input.value.trim()
+      clearBtn.hidden = q.length === 0
+      const words = terms(q)
       if (words.length === 0) {
-        render([], [], '');
-        return;
+        render([], [], '')
+        return
       }
       const scored = docs
         .map((doc) => ({ doc, score: score(doc, words) }))
         .filter((r) => r.score > 0)
-        .sort((a, b) => b.score - a.score);
-      render(scored, words, q);
-    };
+        .sort((a, b) => b.score - a.score)
+      render(scored, words, q)
+    }
 
     const load = async () => {
-      if (docs.length > 0 || loading) return;
-      loading = true;
-      meta.textContent = '正在加载索引…';
+      if (docs.length > 0 || loading) return
+      loading = true
+      meta.textContent = '正在加载索引…'
       try {
-        const res = await fetch('/search-index.json');
-        if (!res.ok) throw new Error(String(res.status));
-        const data = await res.json();
-        docs = data.docs || [];
-        meta.textContent = '';
-        if (input.value.trim()) search();
+        const res = await fetch('/search-index.json')
+        if (!res.ok) throw new Error(String(res.status))
+        const data = await res.json()
+        docs = data.docs || []
+        meta.textContent = ''
+        if (input.value.trim()) search()
       } catch {
-        meta.textContent = '索引加载失败，请刷新页面重试。';
+        meta.textContent = '索引加载失败，请刷新页面重试。'
       } finally {
-        loading = false;
+        loading = false
       }
-    };
+    }
 
     // URL ?q= support so results are shareable
-    const initial = new URLSearchParams(location.search).get('q') || '';
+    const initial = new URLSearchParams(location.search).get('q') || ''
     if (initial) {
-      input.value = initial;
-      clearBtn.hidden = false;
+      input.value = initial
+      clearBtn.hidden = false
     }
-    load();
+    load()
 
     form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const q = input.value.trim();
-      const url = new URL(location.href);
-      if (q) url.searchParams.set('q', q);
-      else url.searchParams.delete('q');
-      history.replaceState(null, '', url);
-      search();
-    });
+      e.preventDefault()
+      const q = input.value.trim()
+      const url = new URL(location.href)
+      if (q) url.searchParams.set('q', q)
+      else url.searchParams.delete('q')
+      history.replaceState(null, '', url)
+      search()
+    })
 
-    let timer = 0;
+    let timer = 0
     input.addEventListener('input', () => {
-      clearBtn.hidden = input.value.length === 0;
-      window.clearTimeout(timer);
+      clearBtn.hidden = input.value.length === 0
+      window.clearTimeout(timer)
       timer = window.setTimeout(() => {
-        const url = new URL(location.href);
-        const q = input.value.trim();
-        if (q) url.searchParams.set('q', q);
-        else url.searchParams.delete('q');
-        history.replaceState(null, '', url);
-        search();
-      }, 120);
-    });
+        const url = new URL(location.href)
+        const q = input.value.trim()
+        if (q) url.searchParams.set('q', q)
+        else url.searchParams.delete('q')
+        history.replaceState(null, '', url)
+        search()
+      }, 120)
+    })
 
     clearBtn.addEventListener('click', () => {
-      input.value = '';
-      clearBtn.hidden = true;
-      const url = new URL(location.href);
-      url.searchParams.delete('q');
-      history.replaceState(null, '', url);
-      search();
-      input.focus();
-    });
+      input.value = ''
+      clearBtn.hidden = true
+      const url = new URL(location.href)
+      url.searchParams.delete('q')
+      history.replaceState(null, '', url)
+      search()
+      input.focus()
+    })
 
     filterBar.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
-      if (!btn) return;
-      mode = (btn.dataset.filter as 'all' | 'title' | 'body') || 'all';
-      filterBar.querySelectorAll('[data-filter]').forEach((el) => el.classList.remove('active'));
-      btn.classList.add('active');
-      search();
-    });
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]')
+      if (!btn) return
+      mode = (btn.dataset.filter as 'all' | 'title' | 'body') || 'all'
+      filterBar.querySelectorAll('[data-filter]').forEach((el) => el.classList.remove('active'))
+      btn.classList.add('active')
+      search()
+    })
 
     suggest.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-suggest]');
-      if (!btn) return;
-      input.value = btn.dataset.suggest || '';
-      clearBtn.hidden = false;
-      search();
-      input.focus();
-    });
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-suggest]')
+      if (!btn) return
+      input.value = btn.dataset.suggest || ''
+      clearBtn.hidden = false
+      search()
+      input.focus()
+    })
 
     // "/" focuses search, like most docs sites
     document.addEventListener('keydown', (e) => {
       if (e.key === '/' && document.activeElement !== input) {
-        e.preventDefault();
-        input.focus();
+        e.preventDefault()
+        input.focus()
       }
-    });
+    })
   }
 </script>

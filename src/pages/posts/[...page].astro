@@ -1,0 +1,27 @@
+---
+import { getCollection } from 'astro:content'
+import Layout from '~/layouts/Layout.astro'
+import PageHeader from '~/components/PageHeader.astro'
+import PostPreview from '~/components/PostPreview.astro'
+import Pagination from '~/components/Pagination.astro'
+import { getSortedPosts } from '~/utils'
+import siteConfig from '~/site.config'
+
+export async function getStaticPaths({ paginate }: { paginate: any }) {
+  const posts = (await getSortedPosts()).reverse()
+  return paginate(posts, { pageSize: siteConfig.pageSize })
+}
+
+const { page } = Astro.props
+---
+
+<Layout title="Archive" description="全部文章的归档列表">
+  <PageHeader title="Archive" />
+  {page.data.map((post: any) => <PostPreview post={post} />)}
+  <Pagination
+    prevLink={page.url.prev ? encodeURI(page.url.prev) : undefined}
+    nextLink={page.url.next ? encodeURI(page.url.next) : undefined}
+    prevText="Newer Posts"
+    nextText="Older Posts"
+  />
+</Layout>

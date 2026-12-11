@@ -1,0 +1,65 @@
+import type { SiteConfig } from '~/types'
+
+const siteConfig: SiteConfig = {
+  site: 'https://silencejql.pages.dev',
+  title: 'Silence 的博客',
+  description: '技术记录 · 生活随想 —— 关于代码、系统与日常的长期笔记。',
+  author: 'Silence',
+  tags: ['Blog', 'Astro', 'Cloudflare', 'Terminal', 'MultiTerm'],
+  socialCardAvatarImage: './src/content/avatar.jpg',
+  font: 'JetBrains Mono Variable',
+  pageSize: 8,
+  trailingSlashes: false,
+  navLinks: [
+    { name: 'Home', url: '/' },
+    { name: 'Archive', url: '/posts' },
+    { name: 'Tags', url: '/tags' },
+    { name: 'Search', url: '/search' },
+    { name: 'Stats', url: '/stats' },
+    { name: 'About', url: '/about' },
+  ],
+  themes: {
+    mode: 'select',
+    default: 'catppuccin-mocha',
+    include: [
+      'catppuccin-mocha',
+      'catppuccin-latte',
+      'catppuccin-frappe',
+      'catppuccin-macchiato',
+      'github-dark',
+      'github-light',
+      'one-dark-pro',
+      'one-light',
+      'tokyo-night',
+      'vitesse-dark',
+      'vitesse-light',
+      'nord',
+      'gruvbox-dark-medium',
+      'gruvbox-light-medium',
+      'solarized-dark',
+      'solarized-light',
+      'rose-pine',
+      'rose-pine-dawn',
+      'kanagawa-wave',
+      'kanagawa-lotus',
+      'material-theme',
+      'material-theme-lighter',
+      'dracula',
+      'min-light',
+    ],
+    overrides: {},
+  },
+  socialLinks: {
+    github: 'https://github.com/silencejql',
+    rss: true,
+  },
+  // Custom D1-backed comments are used instead of Giscus.
+  giscus: undefined,
+  characters: {
+    owl: '/owl.webp',
+    unicorn: '/unicorn.webp',
+    duck: '/duck.webp',
+  },
+}
+
+export default siteConfig
