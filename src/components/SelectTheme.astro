@@ -11,10 +11,10 @@ function kebabToTitleCase(str: string): string {
 }
 ---
 
-<select-theme class="ms-auto" id="search">
+<select-theme class="ms-auto">
   <button
     class="hover:text-accent flex cursor-pointer items-center justify-center rounded-md"
-    aria-keyshortcuts="Control+K Meta+K"
+    title="切换主题 (Ctrl+Shift+K)"
     data-open-modal
     disabled
   >
@@ -159,8 +159,8 @@ function kebabToTitleCase(str: string): string {
         console.warn('Dialog not found')
         return
       }
-      // check if it's the Control+K or ⌘+K shortcut
-      if ((e.metaKey === true || e.ctrlKey === true) && e.key === 'k') {
+      // Ctrl/⌘+K belongs to site search, so the theme picker uses Shift+K.
+      if (e.shiftKey && (e.metaKey === true || e.ctrlKey === true) && e.key.toLowerCase() === 'k') {
         this.#dialog.open ? this.closeModal() : this.openModal()
         e.preventDefault()
       }

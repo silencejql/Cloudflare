@@ -42,6 +42,17 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+// The site is built with trailingSlash: 'never', so "/posts/x/" is a 404 while
+// "/posts/x" is the real page. Paths arrive from the browser (which may add a
+// slash) and are stored verbatim, so normalise them both on write and on read
+// to keep every stored path linkable.
+export function normalizePath(path: string): string {
+  if (!path) return '/';
+  const [pathname, ...rest] = path.split(/(?=[?#])/);
+  const trimmed = pathname.replace(/\/+$/, '') || '/';
+  return trimmed + rest.join('');
+}
+
 async function ensureSchema(db: D1Like): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
@@ -112,11 +123,12 @@ export async function countComments(slug: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-export async function recordVisit(path: string, visitorId: string): Promise<StatsSummary> {
+export async function recordVisit(rawPath: string, visitorId: string): Promise<StatsSummary> {
   const db = await getDb();
   if (!db) return emptyStats();
   await ensureSchema(db);
 
+  const path = normalizePath(rawPath);
   const day = today();
   const now = new Date().toISOString();
   await db
@@ -138,11 +150,12 @@ export async function recordVisit(path: string, visitorId: string): Promise<Stat
   return readStats(path);
 }
 
-export async function readStats(path?: string): Promise<StatsSummary> {
+export async function readStats(rawPath?: string): Promise<StatsSummary> {
   const db = await getDb();
   if (!db) return emptyStats();
   await ensureSchema(db);
 
+  const path = rawPath ? normalizePath(rawPath) : undefined;
   const day = today();
   const total = await db.prepare('SELECT COALESCE(SUM(views), 0) AS n FROM page_views').first<{ n: number }>();
   const todayRow = await db.prepare('SELECT COALESCE(SUM(views), 0) AS n FROM page_views WHERE day = ?').bind(day).first<{ n: number }>();
@@ -174,11 +187,15 @@ export async function readTopPaths(limit = 20): Promise<TopPath[]> {
   const db = await getDb();
   if (!db) return [];
   await ensureSchema(db);
+  // Group on the normalised path so a slash-suffixed row from an older visit
+  // cannot surface as a separate, dead link.
   const res = await db
-    .prepare('SELECT path, SUM(views) AS views FROM page_views GROUP BY path ORDER BY views DESC LIMIT ?')
+    .prepare(
+      "SELECT RTRIM(path, '/') AS path, SUM(views) AS views FROM page_views GROUP BY RTRIM(path, '/') ORDER BY views DESC LIMIT ?",
+    )
     .bind(limit)
     .all<TopPath>();
-  return res.results ?? [];
+  return (res.results ?? []).map((row) => ({ path: row.path || '/', views: row.views }));
 }
 
 export interface DailyViews {
