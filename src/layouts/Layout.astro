@@ -6,7 +6,10 @@ import ScrollUpButton from '~/components/ScrollUpButton.astro'
 import LightDarkAutoThemeLoader from '~/components/LightDarkAutoThemeLoader.astro'
 import SelectThemeLoader from '~/components/SelectThemeLoader.astro'
 import siteConfig from '~/site.config'
-import { pick, resolveThemeColorStyles } from '~/utils'
+// Imported from `~/theme` rather than `~/utils` on purpose: `~/utils` pulls in
+// `astro:content`, which would bundle the entire content data layer into the
+// server output for this SSR layout (and overflow Cloudflare's size limits).
+import { pick, resolveThemeColorStyles } from '~/theme'
 import crypto from 'crypto'
 
 interface Props {
